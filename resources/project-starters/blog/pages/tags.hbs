@@ -1,15 +1,4 @@
-<!DOCTYPE html>
-<html>
-    {{> head}}
-    <body>
-        <div id="container">
-            {{> navbar}}
-            <div id="content">
-                <h1>tagged posts</h1>
-                {{> post-list-tagged}}
-            </div>
-            {{> footer}}
-        </div>
-    </body>
-
-</html>
+{{#> base}}
+    <h1>tagged posts</h1>
+    {{> post-list-tagged}}
+{{/base}}

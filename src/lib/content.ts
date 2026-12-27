@@ -5,10 +5,10 @@ import { getFrontMatter } from "./templater.js"
 import {
     getFilesInDirectory,
     setPropertyByPath,
-    type BimboFile,
+    type ProjectFile,
 } from "./util.ts"
 
-async function parseFileContent(file: BimboFile) {
+async function parseFileContent(file: ProjectFile) {
     switch (file.extension) {
         case ".md":
             const { body, attributes } = await getFrontMatter(file.content)
@@ -33,7 +33,9 @@ export async function getProjectContent(project: Project) {
     await Promise.all(
         contentFiles.map(async (file) => {
             const contentPath = path.join(file.relativePath, file.basename)
-            const data = await parseFileContent(file).catch(() => { }) // catch to avoid crash on malformed content being actively edited
+            const data = await parseFileContent(file).catch(() => {
+                logger.warn(`failed to parse ${file.filename}`)
+            }) // catch to avoid crash on malformed content being actively edited
             // TODO actually do something on catch? warn user?
             setPropertyByPath(content, contentPath, data)
         }),

@@ -48,7 +48,7 @@ export async function clearDirectory(dir: string) {
     await fs.mkdir(dir)
 }
 
-export type BimboFile = {
+export type ProjectFile = {
     fullPath: string
     relativePath: string
     filename: string
@@ -78,7 +78,7 @@ export async function getFilesInDirectory(dir: string) {
                     basename: path.basename(filename, extension),
                     parentPath: dirEntry.parentPath,
                     content: await fs.readFile(fullPath, "utf-8"),
-                } as BimboFile
+                } as ProjectFile
             }),
     )
 }

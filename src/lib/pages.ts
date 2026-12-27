@@ -1,4 +1,3 @@
-import fs from "node:fs/promises"
 import path from "node:path"
 
 import { parse as parseYaml } from "yaml"
@@ -8,10 +7,10 @@ import config from "../config/index.js"
 import {
     getFilesInDirectory,
     getPropertyByPath,
-    type BimboFile,
+    type ProjectFile,
 } from "./util.ts"
 import type { SiteData } from "./site-generator.ts"
-import { getFrontMatter, renderMdToHtml } from "./templater.js"
+import { renderMdToHtml } from "./templater.js"
 
 type Page = (
     | {
@@ -21,7 +20,7 @@ type Page = (
       }
     | { type: ".hbs" | ".html" }
 ) & {
-    file: BimboFile
+    file: ProjectFile
     outputPath: string
 }
 
@@ -44,9 +43,8 @@ export async function processProjectPages(
 
     await Promise.all(
         pageFiles.map(async (file) => {
-            const fileContent = await fs.readFile(file.fullPath, "utf-8")
             if (file.extension === ".yaml") {
-                const factory = parseYaml(fileContent) as Factory
+                const factory = parseYaml(file.content) as Factory
                 if (!factory.template) {
                     logger.error(`factory "${file.filename}" has no template`)
                     return
@@ -88,32 +86,13 @@ export async function processProjectPages(
                 if (factory.collection) {
                     collections[factory.collection] = collectionItems
                 }
-            } else if (file.extension === ".md" || file.extension === ".hbs") {
+            } else if (file.extension === ".hbs") {
                 const outputPath = path.join(
                     project.paths.OUTPUT,
                     file.relativePath,
                     file.basename + config.BUILT_PAGE_EXTENSION,
                 )
-                if (file.extension === ".md") {
-                    const frontMatter = await getFrontMatter(file.content)
-                    pages.push({
-                        type: ".md",
-                        template: path.join(
-                            project.paths.TEMPLATES,
-                            // TODO fallback to default template in project.yaml
-                            frontMatter.attributes.template || "base.hbs",
-                        ),
-                        outputPath,
-                        file,
-                        data: {
-                            ...frontMatter.attributes,
-                            body: await renderMdToHtml(frontMatter.body),
-                        },
-                    })
-                } else {
-                    if (/^\[.*\]/.test(file.relativePath)) return
-                    pages.push({ type: ".hbs", outputPath, file })
-                }
+                pages.push({ type: ".hbs", outputPath, file })
             }
         }),
     )
