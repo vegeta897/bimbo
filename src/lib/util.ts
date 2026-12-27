@@ -17,7 +17,7 @@ export function setPropertyByPath(
         }
         context = context[property]
         if (context.constructor !== Object) {
-            throw "property is not an object"
+            throw Error("property is not an object")
         }
     }
     context[lastProperty] = value
@@ -31,7 +31,7 @@ export function getPropertyByPath(
     let context = object
     for (let i = 0; i < splitPath.length; i++) {
         const property = splitPath[i]
-        if (!(property in context)) throw "invalid property name"
+        if (!(property in context)) throw Error("invalid property name")
         context = context[property]
     }
     return context
@@ -81,4 +81,21 @@ export async function getFilesInDirectory(dir: string) {
                 } as ProjectFile
             }),
     )
+}
+
+export function groupByProperty<T extends Record<string, any>>(
+    array: T[],
+    groupBy: string,
+) {
+    const groups: Record<string, T[]> = {}
+    for (const item of array) {
+        const groupValue = item[groupBy]
+        if (groupValue === undefined) continue
+        const groupItems = Array.isArray(groupValue) ? groupValue : [groupValue]
+        for (const groupItem of groupItems) {
+            if (!groups[groupItem]) groups[groupItem] = []
+            groups[groupItem].push(item)
+        }
+    }
+    return groups
 }

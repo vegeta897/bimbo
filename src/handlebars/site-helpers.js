@@ -1,6 +1,7 @@
 import _ from "lodash"
 import moment from "moment"
 import * as feather from "feather-icons"
+import { groupByProperty } from "../lib/util.ts"
 
 // TODO copy over to user data and load dynamically
 
@@ -36,11 +37,12 @@ export default {
         return JSON.stringify(value, null, 2)
     },
     list: function (collection, { hash, data }) {
-        let output
+        let output = collection
         if (typeof collection === "string") {
             output = data.root._collections[collection]
+            if (!output)
+                throw Error(`there is no collection named "${collection}"`)
         }
-        if (!output) throw Error(`there is no collection named "${collection}"`)
         if (!Array.isArray(output)) {
             output = Object.values(output)
         }
@@ -61,19 +63,7 @@ export default {
             })
         }
         if (hash.group) {
-            const groups = {}
-            for (const item of output) {
-                let groupValue = item[hash.group]
-                if (groupValue === undefined) continue
-                const groupItems = Array.isArray(groupValue)
-                    ? groupValue
-                    : [groupValue]
-                for (const groupItem of groupItems) {
-                    if (!groups[groupItem]) groups[groupItem] = []
-                    groups[groupItem].push(item)
-                }
-            }
-            output = groups
+            output = groupByProperty(output, hash.group)
         }
         if (hash.limit) {
             if (hash.group) {

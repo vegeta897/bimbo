@@ -1,0 +1,20 @@
+{{#> base}}
+    <h1>
+        {{ title }}
+    </h1>
+    <ul class="postList">
+        {{#each (list "posts"
+            sort="date"
+            order="descending"
+            tags=title)
+        }}
+            {{> post-list-item}}
+        {{/each}}
+    </ul>
+    {{#each _collections.tags}}
+        <a href="/tags/{{ this.title }}.html">
+            {{ this.title ~}}
+        </a>
+        {{~#unless @last}},{{/unless}}
+    {{/each}}
+{{/base}}

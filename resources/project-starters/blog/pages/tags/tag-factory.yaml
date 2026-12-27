@@ -1,0 +1,4 @@
+content: posts
+group: tags
+collection: tags
+template: tag.hbs

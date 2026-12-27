@@ -14,8 +14,10 @@
         <h3>
             tags:
             {{#each tags}}
-                {{ this }}
-                {{#unless @last}},{{/unless}}
+                <a href="/tags/{{ this }}.html">
+                    {{ this ~}}
+                </a>
+                {{~#unless @last}},{{/unless}}
             {{/each}}
         </h3>
     {{/if}}

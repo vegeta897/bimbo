@@ -56,13 +56,17 @@ export async function build(isPostDeploy = false) {
     const partialsPath = path.join(project.paths.PARTIALS)
     await Promise.all(
         pages.map(async (page) => {
-            const pageData = page.type === ".md" ? page.data : {}
-            const compiled = await compileWithTemplate(
-                page.type === ".md" ? page.template : page.file.fullPath,
-                { ...data, ...pageData },
-                partialsPath,
-            )
-            await fs.writeFile(page.outputPath, compiled)
+            if (page.compile) {
+                const pageData = page.data || {}
+                const compiled = await compileWithTemplate(
+                    page.template || page.file.fullPath,
+                    { ...data, ...pageData },
+                    partialsPath,
+                )
+                await fs.writeFile(page.outputPath, compiled)
+            } else {
+                await fs.cp(page.file.fullPath, page.outputPath)
+            }
         }),
     )
 

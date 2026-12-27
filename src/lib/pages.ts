@@ -7,21 +7,18 @@ import config from "../config/index.js"
 import {
     getFilesInDirectory,
     getPropertyByPath,
+    groupByProperty,
     type ProjectFile,
 } from "./util.ts"
 import type { SiteData } from "./site-generator.ts"
 import { renderMdToHtml } from "./templater.js"
 
-type Page = (
-    | {
-          type: ".md"
-          template: string
-          data: Record<string, any>
-      }
-    | { type: ".hbs" | ".html" }
-) & {
+type Page = {
+    template?: string
+    data?: Record<string, any>
     file: ProjectFile
     outputPath: string
+    compile?: boolean
 }
 
 type Factory = {
@@ -29,6 +26,7 @@ type Factory = {
     collection?: string
     content?: string
     defaults?: Record<string, any>
+    group?: string
     rss?: boolean
 }
 
@@ -45,6 +43,7 @@ export async function processProjectPages(
         pageFiles.map(async (file) => {
             if (file.extension === ".yaml") {
                 const factory = parseYaml(file.content) as Factory
+                if (!factory) return // skip empty YAMLs
                 if (!factory.template) {
                     logger.error(`factory "${file.filename}" has no template`)
                     return
@@ -59,40 +58,76 @@ export async function processProjectPages(
                     factory.template,
                 )
                 const collectionItems: any[] = []
-                for (const [name, data] of Object.entries(content)) {
-                    // TODO default data values, rss
-                    const collectionItem = {
-                        ...data,
-                        // TODO detect content type to determine if md rendering is needed
-                        body: await renderMdToHtml(data.body),
-                        _title: name,
-                        _relativeUrl: path.join(
-                            file.relativePath,
-                            name + config.BUILT_PAGE_EXTENSION,
-                        ),
+                if (factory.group) {
+                    const groups = groupByProperty(
+                        Object.values(content),
+                        factory.group,
+                    )
+                    // perhaps not necessary to create a collection, but why not
+                    for (const [name, items] of Object.entries(groups)) {
+                        const collectionItem = {
+                            items,
+                            title: name,
+                            _relativeUrl: path.join(
+                                file.relativePath,
+                                name + config.BUILT_PAGE_EXTENSION,
+                            ),
+                        }
+                        collectionItems.push(collectionItem)
+                        pages.push({
+                            data: collectionItem,
+                            template,
+                            file,
+                            outputPath: path.join(
+                                project.paths.OUTPUT,
+                                collectionItem._relativeUrl,
+                            ),
+                            compile: true,
+                        })
                     }
-                    collectionItems.push(collectionItem)
-                    pages.push({
-                        type: ".md",
-                        data: collectionItem,
-                        template,
-                        file,
-                        outputPath: path.join(
-                            project.paths.OUTPUT,
-                            collectionItem._relativeUrl,
-                        ),
-                    })
+                } else {
+                    for (const [name, data] of Object.entries(content)) {
+                        // TODO default data values, rss
+                        const collectionItem = {
+                            title: name,
+                            ...data,
+                            // TODO detect content type to determine if md rendering is needed
+                            body: await renderMdToHtml(data.body),
+                            _relativeUrl: path.join(
+                                file.relativePath,
+                                name + config.BUILT_PAGE_EXTENSION,
+                            ),
+                        }
+                        collectionItems.push(collectionItem)
+                        pages.push({
+                            data: collectionItem,
+                            template,
+                            file,
+                            outputPath: path.join(
+                                project.paths.OUTPUT,
+                                collectionItem._relativeUrl,
+                            ),
+                            compile: true,
+                        })
+                    }
                 }
                 if (factory.collection) {
                     collections[factory.collection] = collectionItems
                 }
-            } else if (file.extension === ".hbs") {
+            } else if (
+                file.extension === ".hbs" ||
+                file.extension === ".html"
+            ) {
                 const outputPath = path.join(
                     project.paths.OUTPUT,
                     file.relativePath,
                     file.basename + config.BUILT_PAGE_EXTENSION,
                 )
-                pages.push({ type: ".hbs", outputPath, file })
+                pages.push({
+                    outputPath,
+                    file,
+                    compile: file.extension === ".hbs",
+                })
             }
         }),
     )
