@@ -30,9 +30,8 @@
                 <input type="hidden" value="creator-page" id="page-type">
                 <img class="display-image m-auto" data-src="/static/images/logo.png" src="/static/images/logo.png" alt="{{site.title}} logo"/>
                 <h2 class="page-title page-text-color page-text-font mt-16 text-center">{{site.title}}</h2>
-
                 <div class="mt-24">
-                    {{#each site.links}}
+                    {{#each _content.links}}
                         {{> link}}
                     {{/each}}
                 </div>
