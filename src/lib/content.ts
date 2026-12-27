@@ -33,7 +33,8 @@ export async function getProjectContent(project: Project) {
     await Promise.all(
         contentFiles.map(async (file) => {
             const contentPath = path.join(file.relativePath, file.basename)
-            const data = await parseFileContent(file)
+            const data = await parseFileContent(file).catch(() => { }) // catch to avoid crash on malformed content being actively edited
+            // TODO actually do something on catch? warn user?
             setPropertyByPath(content, contentPath, data)
         }),
     )
