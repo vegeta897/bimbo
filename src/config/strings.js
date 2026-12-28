@@ -38,7 +38,6 @@ export default {
         upgrade: `👀 get ${config.APP_NAME}+ for one-click upload!`,
         settings: {
             title: "settings",
-            showProjectTitleInMenubar: "show active project title in menubar",
             autoOpenPreview: "open site preview on app/project load",
             submitCrashLogs: "submit crash reports/logs to bimbo central",
         },

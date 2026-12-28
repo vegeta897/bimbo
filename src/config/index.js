@@ -21,7 +21,6 @@ const exports = {
         projects: [],
         activeIndex: -1,
         settings: {
-            showProjectTitleInMenubar: true,
             autoOpenPreview: false,
             submitCrashLogs: true,
             bskyAutoPost: true,

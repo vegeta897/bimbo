@@ -164,18 +164,7 @@ export function rebuildTray(showDebugMenu = false) {
             role: "quit",
         },
     ])
-    updateTrayTitle()
     tray.setContextMenu(trayMenu)
-}
-
-export function updateTrayTitle() {
-    const title = projects.getActiveTitle()
-    tray.setToolTip(title)
-
-    const trayTitle = APP_SETTINGS.get("settings.showProjectTitleInMenubar")
-        ? title
-        : ""
-    tray.setTitle(trayTitle) // only visible on mac
 }
 
 // update a single tray menu item by its ID

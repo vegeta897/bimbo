@@ -2,7 +2,7 @@ import { platform } from "node:os"
 import strings from "../../config/strings.js"
 import { APP_SETTINGS, showPrompt } from "../electron.js"
 import { configureCrashReporting } from "../bugsplat.js"
-import { updateTrayMenuItem, updateTrayTitle } from "./index.js"
+import { updateTrayMenuItem } from "./index.js"
 
 export function getSettingsMenu() {
     const createSettingsItem = (setting, options = {}, afterClick) => {
@@ -22,13 +22,6 @@ export function getSettingsMenu() {
         }
     }
     const submenu = [
-        createSettingsItem(
-            "showProjectTitleInMenubar",
-            {
-                visible: platform() === "darwin", // only relevant on mac
-            },
-            updateTrayTitle,
-        ),
         createSettingsItem("autoOpenPreview"),
         createSettingsItem("submitCrashLogs", {
             click: () => {
