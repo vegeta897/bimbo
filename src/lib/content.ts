@@ -4,12 +4,7 @@ import type { Project } from "../index.js"
 import { getFrontMatter, renderMdToHtml } from "./templater.js"
 import { getFilesInDirectory, type ProjectFile } from "./util.ts"
 
-interface IContentItem {
-    toString: () => string
-    process: (content: ContentItem[]) => Promise<void>
-}
-
-export class ContentItem implements IContentItem {
+export class ContentItem {
     file: ProjectFile
     data: any
     path: string
