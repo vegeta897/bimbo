@@ -4,7 +4,7 @@ import * as path from "node:path"
 
 import config from "./config/index.js"
 import { PROJECT_CONFIG_OPTIONS } from "./lib/front-matter.js"
-import { ProjectFile } from "./lib/project-file.ts"
+import { ProjectConfig } from "./lib/project-config.ts"
 
 // TODO delete this file, it's not an entry point. move this stuff to other files
 
@@ -74,8 +74,8 @@ export async function createNewProject(destinationPath, starter) {
 
 export class Project {
     paths
-    #configFile
-    #secretsFile
+    #config
+    #secrets
 
     constructor(rootPath) {
         this.paths = Object.fromEntries(
@@ -87,23 +87,23 @@ export class Project {
             ),
         )
         // will throw if file not found
-        this.#configFile = new ProjectFile(this.paths.CONFIG_FILE, true)
+        this.#config = new ProjectConfig(this.paths.CONFIG_FILE, true)
         // will return empty object if file not found
-        this.#secretsFile = new ProjectFile(this.paths.SECRETS_FILE)
+        this.#secrets = new ProjectConfig(this.paths.SECRETS_FILE)
     }
 
     get config() {
-        return this.#configFile.data
+        return this.#config.data
     }
     async updateConfig(data) {
-        await this.#configFile.updateData(data)
+        await this.#config.updateData(data)
     }
 
     get secrets() {
-        return this.#secretsFile.data
+        return this.#secrets.data
     }
     async updateSecrets(data) {
-        await this.#secretsFile.updateData(data)
+        await this.#secrets.updateData(data)
     }
 
     get globals_meta() {

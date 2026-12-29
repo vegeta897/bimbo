@@ -4,7 +4,7 @@ import { parse, stringify } from "yaml"
 import _ from "lodash"
 import strings from "../config/strings.js"
 
-export class ProjectFile {
+export class ProjectConfig {
     path: Readonly<string>
 
     #data: any = {}
