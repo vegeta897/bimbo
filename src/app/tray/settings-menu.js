@@ -1,4 +1,3 @@
-import { platform } from "node:os"
 import strings from "../../config/strings.js"
 import { APP_SETTINGS, showPrompt } from "../electron.js"
 import { configureCrashReporting } from "../bugsplat.js"

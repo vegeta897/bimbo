@@ -8,7 +8,6 @@ import config from "../../config/index.js"
 import projects from "../projects.js"
 import { activeProject } from "../../index.js"
 import {
-    APP_SETTINGS,
     LOG_PATH,
     openExternalUrl,
     showMessageBox,
@@ -154,16 +153,17 @@ export function rebuildTray(showDebugMenu = false) {
             ]),
         },
         {
-                    label: strings.menu.about,
-                    click: async () => {
-                        await openPageInWindow("about")
-                    },
-                },
+            label: strings.menu.about,
+            click: async () => {
+                await openPageInWindow("about")
+            },
+        },
         {
             label: strings.menu.exit,
             role: "quit",
         },
     ])
+    tray.setToolTip(projects.getActiveTitle())
     tray.setContextMenu(trayMenu)
 }
 
