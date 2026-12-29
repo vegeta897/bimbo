@@ -14,7 +14,7 @@ export class ContentItem implements IContentItem {
     data: any
     path: string
     markdown?: { body: string; attributes: Record<string, any> }
-    html?: string
+    markup?: string
     processed = false
     outputDir?: string
     outputPath?: string
@@ -31,7 +31,7 @@ export class ContentItem implements IContentItem {
         if (this.file.extension === ".md") {
             this.markdown = await getFrontMatter(this.file.text!)
             if (this.markdown?.body) {
-                this.html = await renderMdToHtml(this.markdown.body, {
+                this.markup = await renderMdToHtml(this.markdown.body, {
                     content,
                 })
             }
@@ -45,7 +45,7 @@ export class ContentItem implements IContentItem {
         this.processed = true
     }
     toString() {
-        if (this.html !== undefined) return this.html
+        if (this.markup !== undefined) return this.markup
         if (this.markdown) return this.markdown.body
         if (this.data) return JSON.stringify(this.data, null, 2)
         if (this.file.text !== undefined) return this.file.text
