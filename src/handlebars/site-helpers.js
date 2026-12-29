@@ -1,7 +1,7 @@
 import _ from "lodash"
 import moment from "moment"
 import * as feather from "feather-icons"
-import { groupByProperty } from "../lib/util.ts"
+import { groupByFn } from "../lib/util.ts"
 
 // TODO copy over to user data and load dynamically
 
@@ -63,7 +63,9 @@ export default {
             })
         }
         if (hash.group) {
-            output = groupByProperty(output, hash.group)
+            output = Object.fromEntries(
+                groupByFn(output, (item) => item[hash.group]),
+            )
         }
         if (hash.limit) {
             if (hash.group) {

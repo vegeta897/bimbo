@@ -2,10 +2,16 @@ import path from "node:path"
 import fs from "node:fs/promises"
 import { existsSync } from "node:fs"
 
-export function setPropertyByPath(
-    object: Record<string, any>,
+import config from "../config/index.js"
+
+export type Nested<T> = {
+    [k: string]: T | Nested<T>
+}
+
+export function setPropertyByPath<T>(
+    object: Nested<T>,
     propertyPath: string,
-    value: any,
+    value: T,
 ) {
     const splitPath = propertyPath.split(path.sep)
     const lastProperty = splitPath.pop()!
@@ -15,7 +21,7 @@ export function setPropertyByPath(
         if (!(property in context)) {
             context[property] = {}
         }
-        context = context[property]
+        context = context[property] as Nested<T>
         if (context.constructor !== Object) {
             throw Error("property is not an object")
         }
@@ -23,18 +29,19 @@ export function setPropertyByPath(
     context[lastProperty] = value
 }
 
-export function getPropertyByPath(
-    object: Record<string, any>,
+// TODO delete if no longer used in 1.0
+export function getPropertyByPath<T>(
+    object: Nested<T>,
     propertyPath: string,
-) {
-    const splitPath = propertyPath.split(path.sep)
-    let context = object
+): T {
+    const splitPath = propertyPath.split(path.sep) as (keyof Nested<T>)[]
+    let context: Nested<T> = object
     for (let i = 0; i < splitPath.length; i++) {
         const property = splitPath[i]
         if (!(property in context)) throw Error("invalid property name")
-        context = context[property]
+        context = context[property] as Nested<T>
     }
-    return context
+    return context as T
 }
 
 export async function clearDirectory(dir: string) {
@@ -55,7 +62,7 @@ export type ProjectFile = {
     extension: string
     basename: string
     parentPath: string
-    content: string
+    text?: string
 }
 
 export async function getFilesInDirectory(dir: string) {
@@ -70,31 +77,35 @@ export async function getFilesInDirectory(dir: string) {
                 const fullPath = path.join(dirEntry.parentPath, dirEntry.name)
                 const filename = dirEntry.name
                 const extension = path.extname(dirEntry.name)
-                return {
+                const projectFile: ProjectFile = {
                     fullPath,
                     relativePath: path.relative(dir, dirEntry.parentPath),
                     filename,
                     extension,
                     basename: path.basename(filename, extension),
                     parentPath: dirEntry.parentPath,
-                    content: await fs.readFile(fullPath, "utf-8"),
-                } as ProjectFile
+                }
+                if (config.PLAINTEXT_EXTENSIONS.includes(extension)) {
+                    projectFile.text = await fs.readFile(fullPath, "utf-8")
+                }
+                return projectFile
             }),
     )
 }
 
-export function groupByProperty<T extends Record<string, any>>(
-    array: T[],
-    groupBy: string,
+export function groupByFn<T>(
+    list: T[],
+    getGroup: (item: T) => string | string[],
 ) {
-    const groups: Record<string, T[]> = {}
-    for (const item of array) {
-        const groupValue = item[groupBy]
+    const groups: Map<string, T[]> = new Map()
+    for (const item of list) {
+        const groupValue = getGroup(item)
         if (groupValue === undefined) continue
-        const groupItems = Array.isArray(groupValue) ? groupValue : [groupValue]
-        for (const groupItem of groupItems) {
-            if (!groups[groupItem]) groups[groupItem] = []
-            groups[groupItem].push(item)
+        const itemGroups = Array.isArray(groupValue) ? groupValue : [groupValue]
+        for (const itemGroup of itemGroups) {
+            const group = groups.get(itemGroup) || []
+            group.push(item)
+            groups.set(itemGroup, group)
         }
     }
     return groups

@@ -11,6 +11,7 @@ const exports = {
     // CONTENT_EXTENSION: ".md",
     TEMPLATE_EXTENSION: ".hbs",
     BUILT_PAGE_EXTENSION: ".html",
+    PLAINTEXT_EXTENSIONS: [".yaml", ".json", ".jsonc", ".md", ".txt"],
     PAGE_GROUP_PREFIX: "$",
     GENERATED_PREFIX: "_",
     LOG_FILENAME: `${pkg.name}.log`,
@@ -40,7 +41,7 @@ const exports = {
         PAGES: "pages",
         TEMPLATES: "templates",
         PARTIALS: "templates/partials",
-        STATIC: "pages/static",
+        STATIC: "static",
         OUTPUT: "_site",
     },
 }

@@ -4,13 +4,9 @@ import { parse as parseYaml } from "yaml"
 
 import type { Project } from "../index.js"
 import config from "../config/index.js"
-import {
-    getFilesInDirectory,
-    getPropertyByPath,
-    groupByProperty,
-    type ProjectFile,
-} from "./util.ts"
+import { getFilesInDirectory, groupByFn, type ProjectFile } from "./util.ts"
 import type { SiteData } from "./site-generator.ts"
+import type { ContentItem } from "./content.ts"
 
 type Page = {
     template?: string
@@ -31,7 +27,7 @@ type Factory = {
 
 export async function processProjectPages(
     project: Project,
-    siteData: SiteData,
+    contentItems: ContentItem[],
 ) {
     const pages: Page[] = []
     const collections: SiteData["_collections"] = {}
@@ -41,35 +37,41 @@ export async function processProjectPages(
     await Promise.all(
         pageFiles.map(async (file) => {
             if (file.extension === ".yaml") {
-                const factory = parseYaml(file.content) as Factory
+                const factory = parseYaml(file.text!) as Factory
                 if (!factory) return // skip empty YAMLs
                 if (!factory.template) {
                     logger.error(`factory "${file.filename}" has no template`)
                     return
                 }
                 const contentPath = factory.content ?? file.relativePath
-                const content = getPropertyByPath(
-                    siteData._content,
-                    contentPath,
+                const content = contentItems.filter(
+                    (item) => item.file.relativePath === contentPath,
                 )
+                if (content.length === 0) {
+                    logger.warn(
+                        `factory "${file.filename}" can't find content at "${contentPath}"`,
+                    )
+                    return
+                }
                 const template = path.join(
                     project.paths.TEMPLATES,
                     factory.template,
                 )
                 const collectionItems: any[] = []
-                if (factory.group) {
-                    const groups = groupByProperty(
-                        Object.values(content),
-                        factory.group,
+                if (factory.group !== undefined) {
+                    const attrName = factory.group
+                    const groups = groupByFn(
+                        content,
+                        (item) => item.markdown?.attributes[attrName],
                     )
                     // perhaps not necessary to create a collection, but why not
-                    for (const [name, items] of Object.entries(groups)) {
+                    for (const [groupName, items] of groups) {
                         const collectionItem = {
                             items,
-                            title: name,
+                            title: groupName,
                             _relativeUrl: path.join(
                                 file.relativePath,
-                                name + config.BUILT_PAGE_EXTENSION,
+                                groupName + config.BUILT_PAGE_EXTENSION,
                             ),
                         }
                         collectionItems.push(collectionItem)
@@ -85,15 +87,22 @@ export async function processProjectPages(
                         })
                     }
                 } else {
-                    for (const [name, data] of Object.entries(content)) {
+                    for (const item of content) {
                         // TODO default data values, rss
                         const collectionItem = {
-                            title: name,
-                            ...data,
+                            title: item.file.filename,
+                            content: item,
                             _relativeUrl: path.join(
                                 file.relativePath,
-                                name + config.BUILT_PAGE_EXTENSION,
+                                item.file.basename +
+                                    config.BUILT_PAGE_EXTENSION,
                             ),
+                        }
+                        if (item.markdown) {
+                            Object.assign(
+                                collectionItem,
+                                item.markdown.attributes,
+                            )
                         }
                         collectionItems.push(collectionItem)
                         pages.push({

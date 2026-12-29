@@ -4,9 +4,9 @@ import path from "node:path"
 
 import { activeProject, Project } from "../index.js" // TODO build() should accept a project argument
 import strings from "../config/strings.js"
-import { getProjectContent } from "./content.ts"
+import { ContentItem, getProjectContent } from "./content.ts"
 import { compileWithTemplate } from "./templater.js"
-import { clearDirectory } from "./util.ts"
+import { clearDirectory, setPropertyByPath, type Nested } from "./util.ts"
 import { processProjectPages } from "./pages.ts"
 
 // temporary type assist for activeProject
@@ -15,7 +15,7 @@ const getActiveProject = () => activeProject as null | Project
 let building = false
 
 export type SiteData = {
-    _content: Awaited<ReturnType<typeof getProjectContent>>
+    _content: Nested<ContentItem>
     _globals: Record<string, any>
     _collections: Record<string, any[]>
 }
@@ -28,18 +28,39 @@ export async function build(isPostDeploy = false) {
     console.time("build")
     logger.info(strings.generator.buildStart(isPostDeploy))
 
-    // delete previous build
-    await clearDirectory(project.paths.OUTPUT)
-
-    const content = await getProjectContent(project)
-
     const data: SiteData = {
-        _content: content,
+        _content: {},
         _globals: project.globals_meta,
         _collections: {},
     }
 
-    const { pages, collections } = await processProjectPages(project, data)
+    // delete previous build
+    await clearDirectory(project.paths.OUTPUT)
+
+    const contentItems = await getProjectContent(project)
+
+    // copy content assets
+    for (const item of contentItems) {
+        setPropertyByPath(data._content, item.path, item)
+        if (!item.outputDir || !item.outputPath) continue
+        const outputDir = path.join(
+            project.paths.OUTPUT,
+            "content",
+            item.file.relativePath,
+        )
+        if (!existsSync(outputDir)) {
+            await fs.mkdir(outputDir, { recursive: true })
+        }
+        await fs.copyFile(
+            item.file.fullPath,
+            path.join(outputDir, item.file.filename),
+        )
+    }
+
+    const { pages, collections } = await processProjectPages(
+        project,
+        contentItems,
+    )
     data._collections = collections
 
     // create output dirs
@@ -71,11 +92,9 @@ export async function build(isPostDeploy = false) {
     )
 
     // copy static pages
-    await fs.cp(
-        project.paths.STATIC,
-        path.join(project.paths.OUTPUT, "static"), // TODO don't hardcode "static"
-        { recursive: true },
-    )
+    await fs.cp(project.paths.STATIC, project.paths.OUTPUT, {
+        recursive: true,
+    })
 
     console.timeEnd("build")
     building = false

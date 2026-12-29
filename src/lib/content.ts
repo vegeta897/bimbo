@@ -2,44 +2,69 @@ import path from "node:path"
 import { parse as parseYaml } from "yaml"
 import type { Project } from "../index.js"
 import { getFrontMatter, renderMdToHtml } from "./templater.js"
-import {
-    getFilesInDirectory,
-    setPropertyByPath,
-    type ProjectFile,
-} from "./util.ts"
+import { getFilesInDirectory, type ProjectFile } from "./util.ts"
 
-async function parseFileContent(file: ProjectFile) {
-    switch (file.extension) {
-        case ".md":
-            const { body, attributes } = await getFrontMatter(file.content)
-            const markup = await renderMdToHtml(body)
-            const noAttributes = Object.keys(attributes).length === 0
-            // return markup directly if there are no attributes
-            if (noAttributes) return markup
-            return { body: markup, ...attributes }
-        case ".json":
-            return JSON.parse(file.content)
-        case ".yaml":
-            return parseYaml(file.content)
-        default:
-            return file.content.trim().split(/\r?\n+/) // collapse multiple newlines
+interface IContentItem {
+    toString: () => string
+    process: (content: ContentItem[]) => Promise<void>
+}
+
+export class ContentItem implements IContentItem {
+    file: ProjectFile
+    data: any
+    path: string
+    markdown?: { body: string; attributes: Record<string, any> }
+    html?: string
+    processed = false
+    outputDir?: string
+    outputPath?: string
+
+    constructor(file: ProjectFile) {
+        this.file = file
+        this.path = path.join(file.relativePath, file.basename)
+        if (this.file.text === undefined) {
+            this.outputDir = path.join("content", file.relativePath)
+            this.outputPath = path.join(this.outputDir, file.filename)
+        }
+    }
+    async process(content: ContentItem[]) {
+        if (this.file.extension === ".md") {
+            this.markdown = await getFrontMatter(this.file.text!)
+            if (this.markdown?.body) {
+                this.html = await renderMdToHtml(this.markdown.body, {
+                    content,
+                })
+            }
+        } else if (this.file.extension === ".json") {
+            this.data = JSON.parse(this.file.text!)
+        } else if (this.file.extension === ".yaml") {
+            this.data = parseYaml(this.file.text!)
+        } else if (this.file.text) {
+            this.data = this.file.text.trim().split(/\r?\n+/) // collapse multiple newlines
+        }
+        this.processed = true
+    }
+    toString() {
+        if (this.html !== undefined) return this.html
+        if (this.markdown) return this.markdown.body
+        if (this.data) return JSON.stringify(this.data, null, 2)
+        if (this.file.text !== undefined) return this.file.text
+        return this.file.filename
     }
 }
 
-type Content = string | any[] | Record<string, any>
-
 export async function getProjectContent(project: Project) {
-    const content: Record<string, Content> = {}
     const contentFiles = await getFilesInDirectory(project.paths.CONTENT)
+    const contentItems = contentFiles.map((file) => new ContentItem(file))
     await Promise.all(
-        contentFiles.map(async (file) => {
-            const contentPath = path.join(file.relativePath, file.basename)
-            const data = await parseFileContent(file).catch(() => {
-                logger.warn(`failed to parse ${file.filename}`)
+        contentItems.map(async (item) => {
+            await item.process(contentItems).catch((e) => {
+                logger.warn(
+                    `failed to parse ${item.file.filename} ${e.message}`,
+                )
             }) // catch to avoid crash on malformed content being actively edited
             // TODO actually do something on catch? warn user?
-            setPropertyByPath(content, contentPath, data)
         }),
     )
-    return content
+    return contentItems
 }

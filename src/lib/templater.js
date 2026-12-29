@@ -7,13 +7,14 @@ import { imgSize } from "@mdit/plugin-img-size"
 
 import electronHelpers from "../handlebars/electron-helpers.js"
 import siteHelpers from "../handlebars/site-helpers.js"
+import contentSrcPlugin from "./content-src-plugin.ts"
 
 export async function getFrontMatter(markdownContent) {
     const fm = (await import("front-matter")).default
     return fm(markdownContent)
 }
 
-export async function renderMdToHtml(mdBody) {
+export async function renderMdToHtml(mdBody, options) {
     const markdownit = (await import("markdown-it")).default
     const markdownItFootnote = (await import("markdown-it-footnote")).default
     const markdownItHighlightjs = (await import("markdown-it-highlightjs"))
@@ -25,6 +26,7 @@ export async function renderMdToHtml(mdBody) {
         .use(markdownItHighlightjs)
         .use(attrs)
         .use(imgSize)
+        .use(contentSrcPlugin, options?.content)
     return MD.render(mdBody)
 }
 
