@@ -11,7 +11,6 @@ import {
     type ProjectFile,
 } from "./util.ts"
 import type { SiteData } from "./site-generator.ts"
-import { renderMdToHtml } from "./templater.js"
 
 type Page = {
     template?: string
@@ -91,8 +90,6 @@ export async function processProjectPages(
                         const collectionItem = {
                             title: name,
                             ...data,
-                            // TODO detect content type to determine if md rendering is needed
-                            body: await renderMdToHtml(data.body),
                             _relativeUrl: path.join(
                                 file.relativePath,
                                 name + config.BUILT_PAGE_EXTENSION,

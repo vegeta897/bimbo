@@ -1,7 +1,7 @@
 import path from "node:path"
 import { parse as parseYaml } from "yaml"
 import type { Project } from "../index.js"
-import { getFrontMatter } from "./templater.js"
+import { getFrontMatter, renderMdToHtml } from "./templater.js"
 import {
     getFilesInDirectory,
     setPropertyByPath,
@@ -12,10 +12,11 @@ async function parseFileContent(file: ProjectFile) {
     switch (file.extension) {
         case ".md":
             const { body, attributes } = await getFrontMatter(file.content)
+            const markup = await renderMdToHtml(body)
             const noAttributes = Object.keys(attributes).length === 0
-            // return body directly if there are no attributes
-            if (noAttributes) return body
-            return { body, ...attributes }
+            // return markup directly if there are no attributes
+            if (noAttributes) return markup
+            return { body: markup, ...attributes }
         case ".json":
             return JSON.parse(file.content)
         case ".yaml":
