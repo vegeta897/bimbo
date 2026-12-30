@@ -3,6 +3,7 @@ import { parse as parseYaml } from "yaml"
 import type { Project } from "../index.js"
 import { getFrontMatter, renderMdToHtml } from "./templater.js"
 import { getFilesInDirectory, type ProjectFile } from "./util.ts"
+import config from "../config/index.js"
 
 export class ContentItem {
     file: ProjectFile
@@ -22,12 +23,14 @@ export class ContentItem {
             this.outputPath = path.join(this.outputDir, file.filename)
         }
     }
-    async process(content: ContentItem[]) {
+    // parse into usable data, like frontmatter, markup, objects, or arrays
+    async process(assets: ProjectFile[]) {
         if (this.file.extension === ".md") {
             this.markdown = await getFrontMatter(this.file.text!)
             if (this.markdown?.body) {
+                // provide assets for asset-src-plugin
                 this.markup = await renderMdToHtml(this.markdown.body, {
-                    content,
+                    assets,
                 })
             }
         } else if (this.file.extension === ".json") {
@@ -48,12 +51,18 @@ export class ContentItem {
     }
 }
 
-export async function getProjectContent(project: Project) {
-    const contentFiles = await getFilesInDirectory(project.paths.CONTENT)
+export async function getProjectContent(
+    project: Project,
+    assets: ProjectFile[],
+) {
+    const contentFiles = await getFilesInDirectory(project.paths.CONTENT, {
+        extensions: config.CONTENT_EXTENSIONS,
+        readFiles: true,
+    })
     const contentItems = contentFiles.map((file) => new ContentItem(file))
     await Promise.all(
         contentItems.map(async (item) => {
-            await item.process(contentItems).catch((e) => {
+            await item.process(assets).catch((e) => {
                 logger.warn(
                     `failed to parse ${item.file.filename} ${e.message}`,
                 )

@@ -5,12 +5,12 @@ import { parse as parseYaml } from "yaml"
 import type { Project } from "../index.js"
 import config from "../config/index.js"
 import { getFilesInDirectory, groupByFn, type ProjectFile } from "./util.ts"
-import type { SiteData } from "./site-generator.ts"
+import type { SiteContext } from "./site-generator.ts"
 import type { ContentItem } from "./content.ts"
 
 type Page = {
     template?: string
-    data?: Record<string, any>
+    context?: Record<string, any>
     file: ProjectFile
     outputPath: string
     compile?: boolean
@@ -30,9 +30,12 @@ export async function processProjectPages(
     contentItems: ContentItem[],
 ) {
     const pages: Page[] = []
-    const collections: SiteData["_collections"] = {}
+    const collections: SiteContext["_collections"] = {}
 
-    const pageFiles = await getFilesInDirectory(project.paths.PAGES)
+    const pageFiles = await getFilesInDirectory(project.paths.PAGES, {
+        extensions: config.PAGE_EXTENSIONS,
+        readFiles: true,
+    })
 
     await Promise.all(
         pageFiles.map(async (file) => {
@@ -76,7 +79,7 @@ export async function processProjectPages(
                         }
                         collectionItems.push(collectionItem)
                         pages.push({
-                            data: collectionItem,
+                            context: collectionItem,
                             template,
                             file,
                             outputPath: path.join(
@@ -106,7 +109,7 @@ export async function processProjectPages(
                         }
                         collectionItems.push(collectionItem)
                         pages.push({
-                            data: collectionItem,
+                            context: collectionItem,
                             template,
                             file,
                             outputPath: path.join(

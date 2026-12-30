@@ -8,4 +8,4 @@ hello! this is my first post on my cool new blog made with <a href="https://izna
 
 the basic structure and theme is based on Marina Kittaka's [Zonelets](https://zonelets.net). you can find more CSS themes here: [https://zonelets.net/posts/2020-11-08-Theme-Gallery](https://zonelets.net/posts/2020-11-08-Theme-Gallery)
 
-hey by the way here's a tiny cube: ![tiny cube =24x24](dcube.png){style="margin:0"}
+hey by the way here's a resized image: ![women kissing =24x24](header.png){style="margin:0"}

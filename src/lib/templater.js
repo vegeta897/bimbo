@@ -7,7 +7,7 @@ import { imgSize } from "@mdit/plugin-img-size"
 
 import electronHelpers from "../handlebars/electron-helpers.js"
 import siteHelpers from "../handlebars/site-helpers.js"
-import contentSrcPlugin from "./content-src-plugin.ts"
+import assetSrcPlugin from "./asset-src-plugin.ts"
 
 export async function getFrontMatter(markdownContent) {
     const fm = (await import("front-matter")).default
@@ -26,7 +26,7 @@ export async function renderMdToHtml(mdBody, options) {
         .use(markdownItHighlightjs)
         .use(attrs)
         .use(imgSize)
-        .use(contentSrcPlugin, options?.content)
+        .use(assetSrcPlugin, options?.assets)
     return MD.render(mdBody)
 }
 
@@ -50,7 +50,7 @@ export function getHandlebarsPartialsFromPath(path) {
 
 export async function compileWithTemplate(
     templateFilepath,
-    data,
+    context,
     partialsPath,
     isInternalUse = false,
 ) {
@@ -62,7 +62,7 @@ export async function compileWithTemplate(
         const template = Handlebars.compile(
             await fs.readFile(templateFilepath, "utf-8"),
         )
-        return template(data, {
+        return template(context, {
             helpers: handlebarsHelpers,
             partials: handlebarsPartials,
         })

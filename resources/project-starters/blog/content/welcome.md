@@ -1,5 +1,5 @@
 welcome to the homepage of my cool new blog!!
 
-here's a cube:
+here's an asset:
 
-![d-zone cube](dcube.png)
+![women kissing](header.png)

@@ -3,10 +3,16 @@ import { existsSync } from "node:fs"
 import path from "node:path"
 
 import { activeProject, Project } from "../index.js" // TODO build() should accept a project argument
+import config from "../config/index.js"
 import strings from "../config/strings.js"
 import { ContentItem, getProjectContent } from "./content.ts"
 import { compileWithTemplate } from "./templater.js"
-import { clearDirectory, setPropertyByPath, type Nested } from "./util.ts"
+import {
+    clearDirectory,
+    getFilesInDirectory,
+    setPropertyByPath,
+    type Nested,
+} from "./util.ts"
 import { processProjectPages } from "./pages.ts"
 
 // temporary type assist for activeProject
@@ -14,7 +20,7 @@ const getActiveProject = () => activeProject as null | Project
 
 let building = false
 
-export type SiteData = {
+export type SiteContext = {
     _content: Nested<ContentItem>
     _globals: Record<string, any>
     _collections: Record<string, any[]>
@@ -28,7 +34,7 @@ export async function build(isPostDeploy = false) {
     console.time("build")
     logger.info(strings.generator.buildStart(isPostDeploy))
 
-    const data: SiteData = {
+    const context: SiteContext = {
         _content: {},
         _globals: project.globals_meta,
         _collections: {},
@@ -37,11 +43,11 @@ export async function build(isPostDeploy = false) {
     // delete previous build
     await clearDirectory(project.paths.OUTPUT)
 
-    const contentItems = await getProjectContent(project)
-
-    // copy content assets
+    const assetFiles = await getFilesInDirectory(project.paths.ASSETS)
+    const contentItems = await getProjectContent(project, assetFiles)
+    // attach content to site context and copy to output
     for (const item of contentItems) {
-        setPropertyByPath(data._content, item.path, item)
+        setPropertyByPath(context._content, item.path, item)
         if (!item.outputDir || !item.outputPath) continue
         const outputDir = path.join(
             project.paths.OUTPUT,
@@ -57,11 +63,12 @@ export async function build(isPostDeploy = false) {
         )
     }
 
+    // gather pages and collections
     const { pages, collections } = await processProjectPages(
         project,
         contentItems,
     )
-    data._collections = collections
+    context._collections = collections
 
     // create output dirs
     const outputPaths: string[] = []
@@ -74,14 +81,16 @@ export async function build(isPostDeploy = false) {
         await fs.mkdir(outputDir, { recursive: true })
     }
 
+    // compile hbs (or copy html) pages
+    // this is done after processProjectPages so that collections are in site context
     const partialsPath = path.join(project.paths.PARTIALS)
     await Promise.all(
         pages.map(async (page) => {
             if (page.compile) {
-                const pageData = page.data || {}
+                const pageContext = page.context || {}
                 const compiled = await compileWithTemplate(
                     page.template || page.file.fullPath,
-                    { ...data, ...pageData },
+                    { ...context, ...pageContext },
                     partialsPath,
                 )
                 await fs.writeFile(page.outputPath, compiled)
@@ -91,10 +100,21 @@ export async function build(isPostDeploy = false) {
         }),
     )
 
-    // copy static pages
-    await fs.cp(project.paths.STATIC, project.paths.OUTPUT, {
-        recursive: true,
-    })
+    // copy static and assets
+    if (existsSync(project.paths.STATIC)) {
+        await fs.cp(project.paths.STATIC, project.paths.OUTPUT, {
+            recursive: true,
+        })
+    }
+    if (existsSync(project.paths.ASSETS)) {
+        await fs.cp(
+            project.paths.ASSETS,
+            path.join(project.paths.OUTPUT, config.PROJECT_PATHS.ASSETS),
+            {
+                recursive: true,
+            },
+        )
+    }
 
     console.timeEnd("build")
     building = false

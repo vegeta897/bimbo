@@ -2,8 +2,7 @@ import path from "node:path"
 import fs from "node:fs/promises"
 import { existsSync } from "node:fs"
 
-import config from "../config/index.js"
-
+// an object containing properties of type T, with nesting
 export type Nested<T> = {
     [k: string]: T | Nested<T>
 }
@@ -65,14 +64,32 @@ export type ProjectFile = {
     text?: string
 }
 
-export async function getFilesInDirectory(dir: string) {
+export async function getFilesInDirectory(
+    dir: string,
+    options?: {
+        extensions?: string[]
+        readFiles?: boolean
+    },
+) {
     const dirEntries = await fs.readdir(dir, {
         recursive: true,
         withFileTypes: true,
     })
     return await Promise.all(
         dirEntries
-            .filter((d) => !d.isDirectory())
+            .filter((dirEntry) => {
+                if (dirEntry.isDirectory()) return false
+                if (
+                    options?.extensions &&
+                    !options.extensions.includes(path.extname(dirEntry.name))
+                ) {
+                    logger.warn(
+                        `"${dirEntry.name}" is not a valid file type for ${path.basename(dir)} (${options.extensions.join(", ")})`,
+                    )
+                    return false
+                }
+                return true
+            })
             .map(async (dirEntry) => {
                 const fullPath = path.join(dirEntry.parentPath, dirEntry.name)
                 const filename = dirEntry.name
@@ -85,7 +102,7 @@ export async function getFilesInDirectory(dir: string) {
                     basename: path.basename(filename, extension),
                     parentPath: dirEntry.parentPath,
                 }
-                if (config.PLAINTEXT_EXTENSIONS.includes(extension)) {
+                if (options?.readFiles) {
                     projectFile.text = await fs.readFile(fullPath, "utf-8")
                 }
                 return projectFile
