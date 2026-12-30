@@ -100,6 +100,7 @@ export async function build(isPostDeploy = false) {
         }),
     )
 
+    // TODO add cache-busting URL params to .css calls in dev mode, to address live-reloads failing to trigger on css changes
     // copy static and assets
     if (existsSync(project.paths.STATIC)) {
         await fs.cp(project.paths.STATIC, project.paths.OUTPUT, {
