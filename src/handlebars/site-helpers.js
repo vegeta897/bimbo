@@ -60,8 +60,11 @@ export default {
         const contentIndex = collection.findIndex(
             (item) => item.content === content,
         )
-        if (contentIndex < 0) return false
         const output = {}
+        if (contentIndex < 0) {
+            logger.warn("content not found in sequence")
+            return output
+        }
         if (contentIndex < collection.length - 1)
             output.next = collection[contentIndex + 1]
         if (contentIndex > 0) output.prev = collection[contentIndex - 1]
