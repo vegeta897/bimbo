@@ -60,6 +60,20 @@ export async function getProjectContent(
         readFiles: true,
     })
     const contentItems = contentFiles.map((file) => new ContentItem(file))
+    // check for duplicate content paths caused by different file types with the same base name
+    const duplicatePaths = new Set()
+    for (const item of contentItems) {
+        const duplicate = contentItems.find(
+            (i) => i !== item && i.path === item.path,
+        )
+        if (duplicate) duplicatePaths.add(item.path)
+    }
+    for (const path of duplicatePaths) {
+        const files = contentItems.filter((i) => i.path === path)
+        logger.warn(
+            `content name collision found: ${files.map((f) => `"${f.file.filename}"`).join(" ")}`,
+        )
+    }
     await Promise.all(
         contentItems.map(async (item) => {
             await item.process(assets).catch((e) => {
