@@ -36,47 +36,63 @@ export default {
     toJSON: function (value) {
         return JSON.stringify(value, null, 2)
     },
-    list: function (collection, { hash, data }) {
-        let output = collection
-        if (typeof collection === "string") {
-            output = data.root._collections[collection]
-            if (!output)
-                throw Error(`there is no collection named "${collection}"`)
-        }
-        if (!Array.isArray(output)) {
-            output = Object.values(output)
-        }
-        for (const [key, value] of Object.entries(hash)) {
-            // skip reserved keys
-            if (["sort", "order", "limit", "group"].includes(key)) continue
-            output = output.filter((item) => {
-                if (!item[key]) return !value // include items without key if value is false
-                if (Array.isArray(item[key])) return item[key].includes(value)
-                else return item[key] === value
-            })
-        }
-        if (hash.sort) {
-            output.sort((a, b) => {
-                return hash.order === "descending"
-                    ? b[hash.sort] - a[hash.sort]
-                    : a[hash.sort] - b[hash.sort]
-            })
-        }
-        if (hash.group) {
+    list: function (collectionOrName, options) {
+        let output = getList(collectionOrName, options)
+        if (options.hash.group) {
             output = Object.fromEntries(
-                groupByFn(output, (item) => item[hash.group]),
+                groupByFn(output, (item) => item[options.hash.group]),
             )
         }
-        if (hash.limit) {
-            if (hash.group) {
+        if (options.hash.limit) {
+            if (options.hash.group) {
                 for (const [key, group] of Object.entries(output)) {
-                    output[key] = group.slice(0, hash.limit)
+                    output[key] = group.slice(0, options.hash.limit)
                 }
             } else {
-                output = output.slice(0, hash.limit)
+                output = output.slice(0, options.hash.limit)
             }
         }
-
+        // TODO "skip", or "pageNum" and "perPage" parameters for pagination
         return output
     },
+    sequence: function (collectionOrName, content, options) {
+        let collection = getList(collectionOrName, options)
+        const contentIndex = collection.findIndex(
+            (item) => item.content === content,
+        )
+        if (contentIndex < 0) return false
+        const output = {}
+        if (contentIndex < collection.length - 1)
+            output.next = collection[contentIndex + 1]
+        if (contentIndex > 0) output.prev = collection[contentIndex - 1]
+        return output
+    },
+}
+
+function getList(collection, options) {
+    let list = collection
+    if (typeof collection === "string") {
+        list = options.data.root._collections[collection]
+        if (!list) throw Error(`there is no collection named "${collection}"`)
+    }
+    if (!Array.isArray(list)) {
+        list = Object.values(list)
+    }
+    for (const [key, value] of Object.entries(options.hash)) {
+        // skip reserved keys
+        if (["sort", "order", "limit", "group"].includes(key)) continue
+        list = list.filter((item) => {
+            if (!item[key]) return !value // include items without key if value is false
+            if (Array.isArray(item[key])) return item[key].includes(value)
+            else return item[key] === value
+        })
+    }
+    if (options.hash.sort) {
+        list.sort((a, b) => {
+            return options.hash.order === "descending"
+                ? b[options.hash.sort] - a[options.hash.sort]
+                : a[options.hash.sort] - b[options.hash.sort]
+        })
+    }
+    return list
 }

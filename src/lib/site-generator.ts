@@ -34,6 +34,7 @@ export async function build(isPostDeploy = false) {
     console.time("build")
     logger.info(strings.generator.buildStart(isPostDeploy))
 
+    // TODO add assetFiles to context so it can be used in the "asset" hbs helper
     const context: SiteContext = {
         _content: {},
         _globals: project.globals_meta,
