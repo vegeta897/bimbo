@@ -12,13 +12,22 @@ window.electron.onStartersList((starters) => {
 const projectRootInput = document.getElementById("projectRoot")
 const browseRootButton = document.getElementById("browseRoot")
 const projectPathHint = document.getElementById("projectPathHint")
+const projectTitleInput = document.getElementById("title")
 
 browseRootButton.addEventListener("click", async (event) => {
     event.preventDefault()
     const projectRoot = await window.electron.pickDirectory()
-    const projectTitle = document.getElementById("title").value
     projectRootInput.value = projectRoot
-    const slash = projectRoot.includes("/") ? "/" : "\\"
-    const projectPath = projectRoot + slash + projectTitle
-    projectPathHint.innerHTML = `your project will be created at <code class="has-text-info">${projectPath}</code>`
+    setProjectPath(projectRoot, projectTitleInput.value)
 })
+
+projectTitleInput.addEventListener("input", () => {
+    setProjectPath(projectRootInput.value, projectTitleInput.value)
+})
+
+function setProjectPath(root, title) {
+    if (!root) return
+    const slash = root.includes("/") ? "/" : "\\"
+    const path = root + slash + title
+    projectPathHint.innerHTML = `your project will be created at <code class="has-text-info">${path}</code>`
+}
