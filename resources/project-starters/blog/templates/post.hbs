@@ -28,13 +28,13 @@
     <div id="nextprev">
     {{#with (sequence "posts" content sort="date")}}
         {{#if prev}}
-            <a href="/{{ prev._relativeUrl }}">« previous post</a>
+            <a href="{{ prev._relativeUrl }}">« previous post</a>
             |
         {{/if}}
         <a href="/index.html">home</a>
         {{#if next}}
             |
-            <a href="/{{ next._relativeUrl }}">next post »</a>
+            <a href="{{ next._relativeUrl }}">next post »</a>
         {{/if}}
     {{/with}}
 {{/base}}

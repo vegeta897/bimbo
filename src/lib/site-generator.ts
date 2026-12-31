@@ -69,6 +69,7 @@ export async function build(isPostDeploy = false) {
         project,
         contentItems,
     )
+    // TODO try making a Collection class that extends an iterator and has props like .name
     context._collections = collections
 
     // create output dirs

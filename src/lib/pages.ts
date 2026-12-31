@@ -73,6 +73,7 @@ export async function processProjectPages(
                             items,
                             title: groupName,
                             _relativeUrl: path.join(
+                                "/",
                                 file.relativePath,
                                 groupName + config.BUILT_PAGE_EXTENSION,
                             ),
@@ -96,6 +97,7 @@ export async function processProjectPages(
                             title: item.file.filename,
                             content: item,
                             _relativeUrl: path.join(
+                                "/",
                                 file.relativePath,
                                 item.file.basename +
                                     config.BUILT_PAGE_EXTENSION,
