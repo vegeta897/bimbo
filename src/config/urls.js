@@ -23,6 +23,12 @@ const trustedExternalURLs = [
     "https://neocities.org",
     "https://neocities.org/api",
     "https://bsky.app/settings/app-passwords",
+    "https://github.com/iznaut/bimbo",
+    "https://iznaut.com/",
+    "https://github.com/vegeta897",
+    "https://zonelets.net/",
+    "https://github.com/vitor-antoni/linktree-template",
+    "https://links.vitor-antoni.com.br/",
 ].map((url) => new URL(url))
 
 // use URL objects to normalize comparison
