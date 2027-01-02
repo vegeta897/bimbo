@@ -70,6 +70,7 @@ export async function watch(initialBuild = false) {
                 port: config.VITE_PORT,
                 strictPort: true,
             },
+            appType: "mpa",
         })
         await server.listen()
         logger.info(strings.app.server(config.VITE_PORT))
